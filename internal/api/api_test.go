@@ -128,6 +128,40 @@ func (f *fake) AssetReporterStakes(_ context.Context, s string, minTier uint32) 
 }
 func (f *fake) Ping(context.Context) error { return nil }
 
+type unavailableStore struct{ *fake }
+
+func (unavailableStore) Ping(context.Context) error { return errors.New("database unavailable") }
+
+func TestKubernetesProbes(t *testing.T) {
+	s := &Server{Store: &fake{}, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	h := s.Handler()
+
+	live := httptest.NewRecorder()
+	h.ServeHTTP(live, httptest.NewRequest(http.MethodGet, "/livez", nil))
+	if live.Code != http.StatusOK {
+		t.Fatalf("/livez status = %d, want 200", live.Code)
+	}
+
+	ready := httptest.NewRecorder()
+	h.ServeHTTP(ready, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	if ready.Code != http.StatusOK {
+		t.Fatalf("/readyz status = %d, want 200", ready.Code)
+	}
+
+	s.Store = unavailableStore{fake: &fake{}}
+	live = httptest.NewRecorder()
+	h.ServeHTTP(live, httptest.NewRequest(http.MethodGet, "/livez", nil))
+	if live.Code != http.StatusOK {
+		t.Fatalf("/livez during database outage status = %d, want 200", live.Code)
+	}
+
+	ready = httptest.NewRecorder()
+	h.ServeHTTP(ready, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	if ready.Code != http.StatusServiceUnavailable {
+		t.Fatalf("/readyz during database outage status = %d, want 503", ready.Code)
+	}
+}
+
 func (f *fake) ListAssets(context.Context) ([]coverage.Asset, error) {
 	return f.assets, nil
 }

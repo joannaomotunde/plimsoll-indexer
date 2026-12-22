@@ -2,7 +2,10 @@
 
 The indexer is a single HTTP service that also runs its ingest, reconcile,
 stellar.toml and (optionally) supply-posting workers. It listens on `PORT`
-(default `8080`) and serves `GET /healthz`. Use a persistent Postgres database:
+(default `8080`) and serves `GET /healthz`. For Kubernetes, use `/livez` as the
+liveness probe and `/readyz` as the readiness probe. Liveness checks only that
+the process is responding; readiness checks Postgres with a 2-second timeout.
+Use a persistent Postgres database:
 the service applies schema migrations at startup, and the database holds the
 event history and exact supply-breakdown bytes.
 
