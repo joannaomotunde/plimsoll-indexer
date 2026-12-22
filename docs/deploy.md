@@ -120,6 +120,12 @@ Railway-specific notes:
   current [Railway plans](https://railway.com/pricing) and database-volume
   persistence before relying on a no-cost deployment.
 
+For Terraform-managed production resources, use the provider-specific
+[Render module](../deploy/terraform/render/) or
+[Railway module](../deploy/terraform/railway/). Both configure `/readyz` as
+their service health check and keep credentials out of checked-in Terraform
+files; secure the Terraform state because it contains sensitive values.
+
 ## Setting demo and runtime secrets
 
 Add secrets in the hosting provider's service settings, not in `render.yaml`,
