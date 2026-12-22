@@ -18,10 +18,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/coder/websocket"
 	"github.com/stellar/go-stellar-sdk/strkey"
 
 	"github.com/plimsoll-protocol/plimsoll-indexer/internal/buildinfo"
 	"github.com/plimsoll-protocol/plimsoll-indexer/internal/coverage"
+	"github.com/plimsoll-protocol/plimsoll-indexer/internal/events"
+	"github.com/plimsoll-protocol/plimsoll-indexer/internal/graphql"
 	"github.com/plimsoll-protocol/plimsoll-indexer/internal/metrics"
 	"github.com/plimsoll-protocol/plimsoll-indexer/internal/soroban"
 	"github.com/plimsoll-protocol/plimsoll-indexer/internal/store"
@@ -159,6 +162,48 @@ func TestKubernetesProbes(t *testing.T) {
 	h.ServeHTTP(ready, httptest.NewRequest(http.MethodGet, "/readyz", nil))
 	if ready.Code != http.StatusServiceUnavailable {
 		t.Fatalf("/readyz during database outage status = %d, want 503", ready.Code)
+	}
+}
+
+func TestGraphQLWebSocketPassesThroughHTTPMiddleware(t *testing.T) {
+	hub := events.NewHub(2)
+	store := &fake{}
+	serverAPI := &Server{
+		Store:   store,
+		CORS:    []string{"*"},
+		Log:     slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Events:  hub,
+		GraphQL: graphql.NewHandlerWithEvents(store, false, hub, nil, []string{"*"}),
+	}
+	server := httptest.NewServer(serverAPI.Handler())
+	defer server.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	conn, handshake, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(server.URL, "http")+"/graphql", &websocket.DialOptions{
+		Subprotocols: []string{"graphql-transport-ws"},
+	})
+	if err != nil {
+		var body []byte
+		if handshake != nil && handshake.Body != nil {
+			body, _ = io.ReadAll(handshake.Body)
+		}
+		t.Fatalf("dial websocket: %v (response: %v, body: %s)", err, handshake, body)
+	}
+	defer conn.CloseNow()
+	if err := conn.Write(ctx, websocket.MessageText, []byte(`{"type":"connection_init"}`)); err != nil {
+		t.Fatal(err)
+	}
+	_, body, err := conn.Read(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var response map[string]any
+	if err := json.Unmarshal(body, &response); err != nil {
+		t.Fatalf("decode connection acknowledgement %q: %v", body, err)
+	}
+	if response["type"] != "connection_ack" {
+		t.Fatalf("connection response = %v, want connection_ack", response)
 	}
 }
 

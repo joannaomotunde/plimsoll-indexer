@@ -402,7 +402,8 @@ func run(cfg config.Config, build buildinfo.Info, loggers *componentLoggers) err
 
 	var graphqlHandler http.Handler
 	if cfg.GraphQLEnabled {
-		graphqlHandler = graphql.NewHandler(db, cfg.IsProduction())
+		graphqlHandler = graphql.NewHandlerWithEvents(db, cfg.IsProduction(), hub,
+			loggers.api.With("component", "graphql"), cfg.CORSOrigins)
 		log.Info("graphql enabled", "introspection", !cfg.IsProduction())
 	} else {
 		log.Info("graphql disabled (ENABLE_GRAPHQL not set)")

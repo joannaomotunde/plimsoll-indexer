@@ -209,7 +209,7 @@ progress logs to estimate the full range.
 | `DELETE /v1/coverage-webhooks/{id}` | Remove a registration and its delivery log (admin token required) |
 | `GET /v1/breakdowns/{hash}` | Exact bytes of a supply breakdown |
 | `GET /v1/events` | `text/event-stream` of `asset_listed`, `supply_posted` and `reserve_posted`, for clients that would otherwise poll |
-| `POST /graphql` | Optional GraphQL endpoint. Off unless `ENABLE_GRAPHQL=true`; introspection is disabled when `ENVIRONMENT=production`. |
+| `POST /graphql`, WebSocket `/graphql` | Optional GraphQL endpoint. Off unless `ENABLE_GRAPHQL=true`; introspection is disabled when `ENVIRONMENT=production`. |
 | `POST /v1/webhooks`, `GET /v1/webhooks`, `DELETE /v1/webhooks/{id}` | Manage authenticated issuer TOML change subscriptions |
 | `GET /v1/webhooks/{id}/dlq`, `POST /v1/webhooks/{id}/dlq/{delivery_id}/retry` | Inspect and retry failed webhook deliveries |
 | `GET /v1/webhooks/{id}/dlq?limit=100` | Failed webhook deliveries with the latency of each attempt |
@@ -363,6 +363,12 @@ curl localhost:8080/graphql \
 `assets(minTier: 3)` filters coverage by tier, and `coverage(minTier: ...)` on
 an individual asset overrides it. Introspection is available in development
 but disabled when `ENVIRONMENT=production`.
+
+Clients can subscribe over WebSocket using the `graphql-transport-ws`
+subprotocol. `coverageUpdated(sac: "...", minTier: 1)` sends the current
+coverage snapshot first, then an update after each ingested supply snapshot or
+reserve report for that asset. Configure `CORS_ORIGINS` to include browser
+origins that should be allowed to connect.
 
 ### Reindexing from a ledger
 
