@@ -257,10 +257,13 @@ func TestCoverageSubscriptionSendsInitialAndLiveUpdates(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(server.URL, "http"), &websocket.DialOptions{
+	conn, handshake, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(server.URL, "http"), &websocket.DialOptions{
 		Subprotocols: []string{"graphql-transport-ws"},
 		HTTPHeader:   http.Header{"Origin": []string{"https://app.example"}},
 	})
+	if handshake != nil && handshake.Body != nil {
+		defer handshake.Body.Close()
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

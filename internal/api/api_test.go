@@ -183,6 +183,9 @@ func TestGraphQLWebSocketPassesThroughHTTPMiddleware(t *testing.T) {
 	conn, handshake, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(server.URL, "http")+"/graphql", &websocket.DialOptions{
 		Subprotocols: []string{"graphql-transport-ws"},
 	})
+	if handshake != nil && handshake.Body != nil {
+		defer handshake.Body.Close()
+	}
 	if err != nil {
 		var body []byte
 		if handshake != nil && handshake.Body != nil {
