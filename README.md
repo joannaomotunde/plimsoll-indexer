@@ -241,6 +241,14 @@ exporter reads standard OpenTelemetry resource and header environment variables.
 Prometheus scraping remains available. The endpoint is unauthenticated, so
 restrict access at the network or reverse-proxy layer when needed.
 
+### OpenTelemetry worker traces
+
+Set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (or the shared
+`OTEL_EXPORTER_OTLP_ENDPOINT`) to export ingest, reporter-ingest, and supply
+poster run spans over OTLP/HTTP. The exporter also reads the standard
+OpenTelemetry headers and resource environment variables. Tracing is disabled
+when no endpoint is configured and does not require `METRICS_ENABLED`.
+
 | Metric | Type | Labels | Meaning |
 | --- | --- | --- | --- |
 | `plimsoll_ingested_ledger` | Gauge | — | Latest ledger reached by live event ingestion |
